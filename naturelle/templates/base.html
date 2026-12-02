@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}Naturelle{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f5f6fa;
+      color: #333;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar h1 {
+      font-size: 24px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+    }
+
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      background: linear-gradient(to right, #ffffff33, #ffffff22);
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    @media (max-width: 600px) {
+      .nav-links {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+    }
+
+    {% block extra_css %}{% endblock %}
+  </style>
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <div class="navbar">
+    <h1>Naturelle</h1>
+    <div class="nav-links">
+      <a href="{% url 'users:dashboard' %}">Dashboard</a>
+      <a href="{% url 'articles:browse_articles' %}">Browse Articles</a>
+      <a href="{% url 'emissions:log_emission' %}">Log Footprint</a>
+      <a href="{% url 'emissions:monitor_emission' %}">Monitor Emissions</a>
+      <a href="{% url 'pet:view_pet' %}">Your Pet</a>
+      <a href="{% url 'users:logout' %}">Logout</a>
+      <a href="{% url 'notifications:view_notifications' %}">🔔</a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

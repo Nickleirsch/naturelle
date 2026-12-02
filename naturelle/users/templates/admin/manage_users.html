@@ -1,0 +1,466 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>Manage Users</h1>
+        <button class="button" onclick="window.location.href='{% url 'users:index' %}'">
+          Dashboard
+        </button>
+    </div>
+
+    <div class="search-section">
+        <form method="get" class="search-form">
+            <div class="search-group">
+                <input type="text" name="search" value="{{ request.GET.search }}" placeholder="Search by username" class="search-input">
+                <button type="submit" class="search-button">🔍 Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="user-list">
+        {% if users %}
+            {% for user in users %}
+            <div class="user-card">
+                <div class="user-icon">👤</div>
+                <div class="user-details">
+                    <div class="user-primary">
+                        <h3>{{ user.username }}</h3>
+                        <span class="user-type" data-type="{{ user.groups.first.name|default:'No Group' }}">
+                            {{ user.groups.first.name|default:"No Group" }}
+                        </span>
+                    </div>
+                    <div class="user-secondary">
+                        <p>Registered: {{ user.date_joined|date:"M d, Y" }}</p>
+                    </div>
+                </div>
+                <div class="user-actions">
+                    <!-- Trigger edit modal -->
+                    <button onclick="openEditModal('{{ user.id }}', '{{ user.username }}', '{{ user.email }}', '{{ user.phone_num }}', '{{ user.age }}')" class="action-btn edit-btn">✏️ Edit</button>
+
+                    <!-- Delete Modal -->
+                    <form method="post" id="delete-form-{{ user.id }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                        <button type="button" class="action-btn delete-btn" onclick="openDeleteModal('{{ user.id }}', '{{ user.username }}')">🗑️ Delete</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-results">No users available</div>
+        {% endif %}
+    </div>
+
+    {% if users.has_other_pages %}
+    <div class="pagination">
+        {% if users.has_previous %}
+        <a href="?page={{ users.previous_page_number }}&search={{ request.GET.search }}&user_type={{ request.GET.user_type }}">&laquo; Previous</a>
+        {% endif %}
+
+        <span class="current">Page {{ users.number }} of {{ users.paginator.num_pages }}</span>
+
+        {% if users.has_next %}
+        <a href="?page={{ users.next_page_number }}&search={{ request.GET.search }}&user_type={{ request.GET.user_type }}">Next &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Edit Modal (only one!) -->
+    <div id="editModal" class="modal-overlay" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('editModal')">&times;</span>
+            <form method="post" id="editUserForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="user_id" id="edit_user_id">
+
+                <div>
+                    <label>Username:</label>
+                    <input type="text" id="edit_username" readonly style="background-color: #f0f0f0;">
+                </div>
+                <input type="hidden" name="username" id="edit_username_hidden">
+
+                <div>
+                    <label>Email:</label>
+                    <input type="email" name="email" id="edit_email">
+                </div>
+                <div>
+                    <label>Phone Number:</label>
+                    <input type="text" name="phone_num" id="edit_phone_num">
+                </div>
+                <div>
+                    <label>Age:</label>
+                    <input type="number" name="age" id="edit_age">
+                </div>
+
+                <button type="submit" class="action-btn edit-btn">💾 Save</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Modal  -->
+    <div id="deleteModal" class="modal-overlay" style="display:none;">
+      <div class="modal-content">
+        <p>Are you sure you want to delete user <strong id="delete_username"></strong>?</p>
+        <form method="post" id="confirm-delete-form">
+          {% csrf_token %}
+          <input type="hidden" id="delete_user_id" name="user_id" value="">
+          <input type="hidden" name="action" value="delete">
+            <div class="modal-buttons">
+                <button type="submit" class="action-btn delete-btn">Delete</button>
+                <button type="button" class="action-btn" onclick="closeModal('deleteModal')">Cancel</button>
+            </div>
+        </form>
+      </div>
+    </div>
+</div>
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(4px);
+        z-index: 999;
+    }
+
+    .modal-content {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 30px;
+        border-radius: 14px;
+        width: 90%;
+        max-width: 500px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-sizing: border-box; /* Add this */
+        color: #333;
+    }
+
+    .modal-content input {
+        width: 100%;
+        margin-bottom: 18px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 15px;
+        box-sizing: border-box; /* Add this */
+    }
+
+    .modal-content label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: #444;
+    }
+
+    .modal-content .close {
+        position: absolute;
+        top: 14px;
+        right: 18px;
+        font-size: 26px;
+        color: #888;
+        cursor: pointer;
+    }
+
+    .modal-content .close:hover {
+        color: #333;
+    }
+
+   .modal-buttons {
+      display: flex;
+      justify-content: flex-end; /* Align buttons to the right */
+      gap: 10px;                 /* Space between buttons */
+      margin-top: 20px;          /* Some space above buttons */
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    #edit_username {
+        background-color: #f0f0f0;
+        color: #333;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 20px auto;
+        padding: 0 20px;
+    }
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .button {
+        background-color: #3498db;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-bottom: 20px;
+        display: inline-block;
+    }
+
+    .button:hover {
+        background: #34495e;
+    }
+
+    .search-section {
+        margin-bottom: 30px;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .search-form {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .search-group {
+        flex: 1;
+        display: flex;
+        gap: 10px;
+    }
+
+    .search-input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 16px;
+    }
+
+    .search-button {
+        padding: 10px 20px;
+        background: #3498db;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .filter-select {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 16px;
+        height: 42px;  /* Match height of search input */
+        line-height: 1.3;  /* Improve text alignment */
+    }
+
+    .user-list {
+        display: grid;
+        gap: 15px;
+    }
+
+    .user-card {
+        display: flex;
+        align-items: center;
+        padding: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .user-icon {
+        font-size: 24px;
+        margin-right: 20px;
+    }
+
+    .user-details {
+        flex: 1;
+    }
+
+    .user-primary {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .user-primary h3 {
+        margin: 0;
+        color: #2c3e50; /* Darker color for username */
+        font-weight: 500;
+    }
+
+    .user-type {
+        padding: 4px 8px;
+        background: #34495e; /* Darker background for user type tag */
+        color: white; /* White text for better contrast */
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .user-secondary {
+        color: #34495e; /* Darker color for secondary info */
+        font-size: 14px;
+    }
+
+    .user-secondary p {
+        margin: 5px 0;
+        color: #2c3e50; /* Ensuring text is dark enough */
+    }
+
+    /* Custom colors for different user types */
+    .user-type[data-type="Customer"] {
+        background: #2980b9; /* Blue for customers */
+    }
+
+    .user-type[data-type="Delivery Driver"] {
+        background: #27ae60; /* Green for drivers */
+    }
+
+    .user-secondary {
+        color: #666;
+        font-size: 14px;
+    }
+
+    .user-secondary p {
+        margin: 5px 0;
+    }
+
+    .user-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .action-btn {
+        padding: 8px 12px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 14px;
+        color: white !important;  /* Force white color and override any other styles */
+    }
+
+    .action-btn:hover {
+        color: white
+    }
+
+    .edit-btn {
+        background: #3498db;
+    }
+
+    .delete-btn {
+        background: #e74c3c;
+    }
+
+    .emissions-btn {
+        background: #27ae60;
+    }
+
+    .pagination {
+        margin-top: 30px;
+        text-align: center;
+    }
+
+    .pagination a {
+        padding: 8px 16px;
+        margin: 0 4px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        text-decoration: none;
+        color: white;          /* Changed from #333 to white */
+        background: #3498db;   /* Added blue background */
+    }
+
+    .pagination a:hover {
+        background: #2980b9;   /* Darker blue on hover */
+    }
+
+    .pagination .current {
+        padding: 8px 16px;
+        margin: 0 4px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        color: #333;          /* Added explicit black color */
+        font-weight: bold;    /* Made the text bold */
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 40px;
+        background: white;
+        border-radius: 8px;
+        color: #666;
+    }
+    .edit-user-form input {
+        margin: 5px;
+        padding: 8px;
+        font-size: 14px;
+        width: 200px;
+    }
+
+    .action-btn:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.5);
+    }
+
+    .edit-btn, .delete-btn {
+      box-shadow: none; /* clear any box-shadow if inherited */
+    }
+</style>
+
+<script>
+    function toggleEditForm(userId) {
+    const form = document.getElementById('edit-form-' + userId);
+    if (form.style.display === 'none') {
+        form.style.display = 'block';
+    } else {
+        form.style.display = 'none';
+    }
+}
+    function openEditModal(id, username, email, phone, age) {
+    document.getElementById('edit_user_id').value = id;
+    document.getElementById('edit_username').value = username;
+    document.getElementById('edit_username_hidden').value = username;
+    document.getElementById('edit_email').value = email;
+    document.getElementById('edit_phone_num').value = phone;
+    document.getElementById('edit_age').value = age;
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function openDeleteModal(id, username) {
+    document.getElementById('delete_user_id').value = id;
+    document.getElementById('delete_username').textContent = username;
+    document.getElementById('deleteModal').style.display = 'block';
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+}
+
+// Optional: Close modal when clicking outside
+window.onclick = function(event) {
+    ['editModal', 'deleteModal'].forEach(modalId => {
+        const modal = document.getElementById(modalId);
+        if (event.target == modal) {
+            modal.style.display = 'none';
+        }
+    });
+}
+</script>
+{% endblock %}

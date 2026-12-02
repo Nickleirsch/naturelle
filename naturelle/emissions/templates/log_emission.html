@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Emission Source Input - Naturelle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f5f6fa;
+      color: #333;
+    }
+
+    .navbar {
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar h1 {
+      font-size: 24px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+    }
+
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      background: linear-gradient(to right, #ffffff33, #ffffff22);
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .form-container {
+      padding: 40px;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #6a11cb;
+    }
+
+    form {
+      background: white;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 15px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    button {
+      margin-top: 20px;
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    button:hover {
+      transform: scale(1.03);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    #output {
+      margin-top: 30px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 600px) {
+      .nav-links {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+    }
+  </style>
+
+  <script>
+    async function loadAirports() {
+      try {
+        const response = await fetch('/static/data/airports.json'); // Adjust path as needed
+        const airports = await response.json();
+        const datalist = document.getElementById('airports');
+        airports.forEach((airport) => {
+          const option = document.createElement('option');
+          // Format: "IATA - Airport Name, City, Country"
+          option.value = `${airport.iata} - ${airport.name}, ${airport.city}, ${airport.country}`;
+          datalist.appendChild(option);
+        });
+      } catch (error) {
+        console.error('Failed to load airports:', error);
+      }
+    }
+
+    function updateForm() {
+      const type = document.getElementById("type").value;
+      const dynamicFields = document.getElementById("dynamic-fields");
+      dynamicFields.innerHTML = "";
+
+      if (["car", "bus"].includes(type)) {
+        dynamicFields.innerHTML += '<label>Distance (km): <input type="number" name="distance" step="any"></label>';
+        dynamicFields.innerHTML += '<label>Passengers: <input type="number" name="passengers" step="any"></label>';
+      }
+
+      if (type === 'flight') {
+        dynamicFields.innerHTML += `
+          <label>Source Airport:
+            <input list="airports" name="source" id="source-airport" placeholder="e.g., KUL - Kuala Lumpur" required>
+            <datalist id="airports"></datalist>
+          </label>
+          <label>Destination Airport:
+            <input list="airports" name="destination" id="destination-airport" placeholder="e.g., HND - Tokyo Haneda" required>
+          </label>
+        `;
+        // Load airports list after adding inputs
+        loadAirports();
+      }
+
+      if (type === "electricity") {
+        dynamicFields.innerHTML += '<label>kWh: <input type="number" name="kwh" step="any"></label>';
+      }
+
+      if (type === "water") {
+        dynamicFields.innerHTML += '<label>Litres: <input type="number" name="volume" step="any"></label>';
+      }
+
+      if (type === "tshirt") {
+        dynamicFields.innerHTML += '<label>Weight (grams): <input type="number" name="weight_grams" step="any" min="0" required></label>';
+      }
+
+      if (type === "pant") {
+        dynamicFields.innerHTML += '<label>Quantity: <input type="number" name="quantity" step="1" min="1" required></label>';
+      }
+
+      if (type === "shoes") {
+        dynamicFields.innerHTML += '<label>Quantity: <input type="number" name="quantity" step="1" min="1" required></label>';
+      }
+    }
+
+    async function submitForm(event) {
+      event.preventDefault();
+      const formData = new FormData(document.getElementById("log-emission"));
+
+      const response = await fetch("{% url 'emissions:log_emission' %}", {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: formData
+      });
+
+      const result = await response.json();
+      const output = document.getElementById("output");
+
+      if (result.error) {
+        output.innerHTML = `<p style="color:red;">Error: ${result.error}</p>`;
+      } else if (result.emission && result.unit) {
+        output.innerHTML = `<p>Estimated CO₂ emission: <strong>${result.emission} ${result.unit}</strong></p>`;
+      } else {
+        output.innerHTML = "<p>Unexpected response format.</p>";
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Naturelle</h1>
+    <div class="nav-links">
+      <a href="{% url 'users:dashboard' %}">Dashboard</a>
+      <a href="{% url 'articles:browse_articles' %}">Browse Articles</a>
+      <a href="{% url 'emissions:log_emission' %}">Log Footprint</a>
+      <a href="{% url 'emissions:monitor_emission' %}">Monitor Emissions</a>
+      <a href="{% url 'pet:view_pet' %}">Your Pet</a>
+      <a href="{% url 'users:logout' %}">Logout</a>
+      <a href="{% url 'notifications:view_notifications' %}">🔔</a>
+    </div>
+  </div>
+
+  <div class="form-container">
+    <h2>Emission Source Calculator</h2>
+    <form id="log-emission" onsubmit="submitForm(event)">
+      <label>Type:
+        <select name="type" id="type" onchange="updateForm()">
+          <option value="">Select Type</option>
+          <option value="car">Car</option>
+          <option value="bus">Bus</option>
+          <option value="flight">Flight</option>
+          <option value="electricity">Electricity</option>
+          <option value="water">Water</option>
+          <option value="tshirt">Tshirt</option>
+          <option value="pant">Pant</option>
+          <option value="shoes">Shoes</option>
+        </select>
+      </label>
+      <div id="dynamic-fields"></div>
+      <button type="submit">Generate Emission Amount</button>
+    </form>
+
+    <div id="output"></div>
+  </div>
+
+</body>
+</html>

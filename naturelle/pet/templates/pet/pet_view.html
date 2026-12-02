@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Your Pet - Naturelle{% endblock %}
+
+{% block extra_css %}
+.pet-container {
+  padding: 40px;
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.pet-card {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  margin-bottom: 30px;
+}
+
+.pet-image-container {
+  width: 250px;
+  height: 250px;
+  margin: 0 auto 20px;
+  border-radius: 10px;
+  border: 5px solid #6a11cb;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  position: relative;
+  background-color: #f0f0f0;
+}
+
+.pet-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.pet-image.active {
+  display: block;
+}
+
+.pet-info {
+  margin-bottom: 20px;
+}
+
+.pet-name {
+  font-size: 24px;
+  font-weight: 600;
+  color: #6a11cb;
+  margin-bottom: 5px;
+}
+
+.pet-level {
+  font-size: 18px;
+  color: #2575fc;
+  margin-bottom: 10px;
+}
+
+.pet-mood {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.mood-happy {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.mood-idle {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.mood-sad {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.rename-form {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rename-form input {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 16px;
+  width: 100%;
+  max-width: 300px;
+  margin-bottom: 15px;
+}
+
+.rename-form button {
+  background: linear-gradient(to right, #6a11cb, #2575fc);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: transform 0.2s ease;
+}
+
+.rename-form button:hover {
+  transform: scale(1.05);
+}
+
+.pet-tips {
+  background: #f0f7ff;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.pet-tips h3 {
+  color: #6a11cb;
+  margin-bottom: 15px;
+}
+
+.pet-tips ul {
+  padding-left: 20px;
+}
+
+.pet-tips li {
+  margin-bottom: 10px;
+  color: #333;
+}
+{% endblock %}
+
+{% block content %}
+<div class="pet-container">
+  <div class="pet-card">
+    <div class="pet-image-container" id="petImageContainer">
+      {% if mood == 'happy' %}
+        {% for i in '12345678' %}
+        <img src="{% static 'pet/Jump ('|add:i|add:').png' %}" alt="Happy Pet" class="pet-image" id="happy-frame-{{ i }}">
+        {% endfor %}
+      {% elif mood == 'idle' %}
+        {% for i in '123456789' %}
+        <img src="{% static 'pet/Walk ('|add:i|add:').png' %}" alt="Idle Pet" class="pet-image" id="idle-frame-{{ i }}">
+        {% endfor %}
+      {% else %}
+        {% for i in '123456789' %}
+        <img src="{% static 'pet/Hurt ('|add:i|add:').png' %}" alt="Sad Pet" class="pet-image" id="sad-frame-{{ i }}">
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="pet-info">
+      <div class="pet-name">{{ pet.name }}</div>
+      <div class="pet-level">Level {{ pet.level }}</div>
+      <div class="pet-mood 
+        {% if mood == 'happy' %}mood-happy{% elif mood == 'idle' %}mood-idle{% else %}mood-sad{% endif %}">
+        Mood: {{ mood|capfirst }}
+      </div>
+    </div>
+
+    <form class="rename-form" id="renameForm">
+      {% csrf_token %}
+      <input type="text" id="petName" placeholder="New name for your pet" required>
+      <button type="submit">Rename Pet</button>
+    </form>
+  </div>
+
+  <div class="pet-tips">
+    <h3>Tips to Keep Your Pet Happy</h3>
+    <ul>
+      <li>Check in with your pet daily to boost its mood</li>
+      <li>Keep your carbon emissions below recommended levels</li>
+      <li>Browse articles daily to boost its mood!</li>
+      <li>Log your activities regularly to earn experience for your pet and level up</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Pet animation script
+  const mood = "{{ mood }}";
+  let currentFrame = 1;
+  let frameCount;
+  let framePrefix;
+  
+  if (mood === 'happy') {
+    frameCount = 8;
+    framePrefix = 'happy-frame-';
+  } else if (mood === 'idle') {
+    frameCount = 9; 
+    framePrefix = 'idle-frame-';
+  } else {
+    frameCount = 9;
+    framePrefix = 'sad-frame-';
+  }
+
+  // Print emotion percentage to console
+  console.log("Pet Emotion Stats:");
+  console.log(`Current Mood: ${mood}`);
+  console.log(`Emotion Percentage: {{ pet.emotion }}%`);
+  console.log(`Level: {{ pet.level }}`);
+  
+  if ({{ pet.emotion }} < 40) {
+    console.log("Mood Range: Sad (0-39%)");
+  } else if ({{ pet.emotion }} < 60) {
+    console.log("Mood Range: Idle (40-59%)");
+  } else {
+    console.log("Mood Range: Happy (60-100%)");
+  }
+
+  function animatePet() {
+    // Hide all frames
+    document.querySelectorAll('.pet-image').forEach(img => {
+      img.classList.remove('active');
+    });
+    
+    // Show current frame
+    const frameElement = document.getElementById(`${framePrefix}${currentFrame}`);
+    if (frameElement) {
+      frameElement.classList.add('active');
+      console.log(`Showing frame: ${framePrefix}${currentFrame}`);
+    } else {
+      console.error(`Frame not found: ${framePrefix}${currentFrame}`);
+    }
+    
+    // Move to next frame
+    currentFrame = currentFrame >= frameCount ? 1 : currentFrame + 1;
+    
+    // Continue animation
+    setTimeout(animatePet, 150); // Adjust speed as needed
+  }
+
+  // Start animation when page loads
+  document.addEventListener('DOMContentLoaded', function() {
+    // Debug - list all available frames
+    console.log("Available frames:");
+    document.querySelectorAll('.pet-image').forEach(img => {
+      console.log(img.id);
+    });
+    
+    // Set first frame as active initially
+    const firstFrame = document.getElementById(`${framePrefix}1`);
+    if (firstFrame) {
+      firstFrame.classList.add('active');
+      console.log(`Initial frame set: ${framePrefix}1`);
+    } else {
+      console.error(`Initial frame not found: ${framePrefix}1`);
+    }
+    
+    // Start animation
+    setTimeout(animatePet, 150);
+  });
+
+  // Rename pet functionality
+  document.getElementById('renameForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const petName = document.getElementById('petName').value;
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    fetch('{% url "pet:rename_pet" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': csrfToken
+      },
+      body: `pet_name=${encodeURIComponent(petName)}`
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        document.querySelector('.pet-name').textContent = data.name;
+        document.getElementById('petName').value = '';
+      } else {
+        alert(data.error || 'Failed to rename pet');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred while renaming your pet');
+    });
+  });
+</script>
+{% endblock %}
+      // Hide all frames
+      document.querySelectorAll('.pet-image').forEach(img => {
+        img.classList.remove('active');
+      });
+      
+      // Show current frame
+      const frameElement = document.getElementById(`${framePrefix}${currentFrame}`);
+      if (frameElement) {
+        frameElement.classList.add('active');
+        console.log(`Showing frame: ${framePrefix}${currentFrame}`);
+      } else {
+        console.error(`Frame not found: ${framePrefix}${currentFrame}`);
+      }
+      
+      // Move to next frame
+      currentFrame = currentFrame >= frameCount ? 1 : currentFrame + 1;
+      
+      // Continue animation
+      setTimeout(animatePet, 150); // Adjust speed as needed
+    }
+
+    // Start animation when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      // Debug - list all available frames
+      console.log("Available frames:");
+      document.querySelectorAll('.pet-image').forEach(img => {
+        console.log(img.id);
+      });
+      
+      // Set first frame as active initially
+      const firstFrame = document.getElementById(`${framePrefix}1`);
+      if (firstFrame) {
+        firstFrame.classList.add('active');
+        console.log(`Initial frame set: ${framePrefix}1`);
+      } else {
+        console.error(`Initial frame not found: ${framePrefix}1`);
+      }
+      
+      // Start animation
+      setTimeout(animatePet, 150);
+    });
+
+    // Rename pet functionality
+    document.getElementById('renameForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const petName = document.getElementById('petName').value;
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      fetch('{% url "pet:rename_pet" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': csrfToken
+        },
+        body: `pet_name=${encodeURIComponent(petName)}`
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          document.querySelector('.pet-name').textContent = data.name;
+          document.getElementById('petName').value = '';
+        } else {
+          alert(data.error || 'Failed to rename pet');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while renaming your pet');
+      });
+    });
+  </script>
+</body>
+</html>

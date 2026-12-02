@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Emission History - Naturelle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f5f6fa;
+      color: #333;
+    }
+    .month-select-container {
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    select, select option {
+      color: black;
+      background-color: white;
+    }
+    #month-select {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      color: white;
+      font-weight: 500;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      appearance: none;
+      cursor: pointer;
+    }
+    #month-select:hover {
+      transform: scale(1.03);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    }
+    #month-select:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(106, 17, 203, 0.3);
+    }
+    .navbar {
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+    .navbar h1 {
+      font-size: 24px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 30px;
+    }
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+    .nav-links a:hover {
+      background: linear-gradient(to right, #ffffff33, #ffffff22);
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .history-container {
+      padding: 40px;
+      max-width: 900px;
+      margin: auto;
+    }
+    h2 {
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #6a11cb;
+    }
+    .month-section {
+      background: white;
+      margin-bottom: 30px;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+    .month-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: #2575fc;
+      margin-bottom: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 16px;
+      text-align: left;
+    }
+    th {
+      background: linear-gradient(to right, #6a11cb20, #2575fc20);
+      color: #6a11cb;
+      font-weight: 600;
+      border-bottom: 2px solid #6a11cb40;
+    }
+    tr:nth-child(even) td {
+      background: #f9f9fc;
+    }
+    tr td {
+      border-bottom: 1px solid #eee;
+    }
+    tr:hover td {
+      background-color: #f0f0ff;
+    }
+    .emission-value {
+      font-weight: bold;
+      color: #6a11cb;
+      text-align: right;
+      font-size: 1.1em;
+    }
+    .emission-name {
+      font-weight: 500;
+    }
+    .category-row {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .category-row:hover {
+      transform: translateX(5px);
+    }
+    .category-row td:first-child {
+      border-left: 4px solid transparent;
+    }
+    .category-row:hover td:first-child {
+      border-left: 4px solid #6a11cb;
+    }
+    .emission-total {
+      margin-top: 16px;
+      font-weight: 600;
+      color: #6a11cb;
+      font-size: 1.2em;
+      text-align: right;
+      padding: 10px;
+      background: linear-gradient(to right, #6a11cb10, #2575fc20);
+      border-radius: 8px;
+    }
+    .filter-container {
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      color: white;
+      font-weight: 500;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .filter-btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    }
+    .filter-btn.active {
+      background: linear-gradient(to right, #2575fc, #6a11cb);
+      box-shadow: 0 0 0 3px rgba(106, 17, 203, 0.3);
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .breadcrumb-item {
+      font-size: 16px;
+      color: #6a11cb;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+    .breadcrumb-item:not(:last-child)::after {
+      content: "›";
+      margin: 0 8px;
+      color: #999;
+    }
+    .breadcrumb-item a {
+      color: #6a11cb;
+      text-decoration: none;
+    }
+    .breadcrumb-item a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 600px) {
+      .nav-links {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+      .history-container {
+        padding: 20px;
+      }
+      .month-section {
+        padding: 12px;
+      }
+    }
+    .delete-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(to right, #f78ca0, #f9748f);
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(255, 75, 43, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 16px rgba(255, 75, 43, 0.5);
+    }
+
+    .delete-cell {
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>Naturelle</h1>
+    <div class="nav-links">
+      <a href="{% url 'users:dashboard' %}">Dashboard</a>
+      <a href="{% url 'articles:browse_articles' %}">Browse Articles</a>
+      <a href="{% url 'emissions:log_emission' %}">Log Footprint</a>
+      <a href="{% url 'emissions:monitor_emission' %}">Monitor Emissions</a>
+      <a href="{% url 'pet:view_pet' %}">Your Pet</a>
+      <a href="{% url 'users:logout' %}">Logout</a>
+      <a href="{% url 'notifications:view_notifications' %}">🔔</a>
+    </div>
+  </div>
+  
+  <div class="history-container">
+    <h2>Carbon Emissions</h2>
+    
+    <!-- Time filter buttons -->
+    <div class="filter-container">
+      <a href="{% url 'emissions:monitor_emission' %}?time_filter=total{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_emission_source %}&emission_source={{ selected_emission_source }}{% endif %}" 
+         class="filter-btn {% if time_filter == 'total' %}active{% endif %}">
+        Total
+      </a>
+      <!-- Use the selected month and year if available, or the first available month otherwise -->
+      {% if time_filter == 'month' %}
+      <a href="{% url 'emissions:monitor_emission' %}?time_filter=month&year={{ selected_year }}&month={{ selected_month }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_emission_source %}&emission_source={{ selected_emission_source }}{% endif %}" 
+         class="filter-btn active">
+        By Month
+      </a>
+      {% else %}
+      <a href="{% url 'emissions:monitor_emission' %}?time_filter=month&year={{ available_months.0.year|default:current_year }}&month={{ available_months.0.month|default:current_month }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_emission_source %}&emission_source={{ selected_emission_source }}{% endif %}" 
+         class="filter-btn">
+        By Month
+      </a>
+      {% endif %}
+      
+      <!-- Month selector (show only if time_filter is 'month') -->
+      {% if time_filter == 'month' %}
+      <select id="month-select" onchange="changeMonth(this.value)">
+        {% for month in available_months %}
+          <option value="{{ month.year }}-{{ month.month }}" 
+                  {% if month.year == selected_year and month.month == selected_month %}selected{% endif %}>
+            {{ month.name }}
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+    </div>
+    
+    <!-- Navigation breadcrumb -->
+    <div class="breadcrumb">
+      <div class="breadcrumb-item">
+        <a href="{% url 'emissions:monitor_emission' %}?time_filter={{ time_filter }}{% if time_filter == 'month' %}&year={{ selected_year }}&month={{ selected_month }}{% endif %}">
+          Main Categories
+        </a>
+      </div>
+      {% if selected_category %}
+      <!-- Only show the category if it's different from the emission source -->
+      {% if selected_category != selected_emission_source %}
+      <div class="breadcrumb-item">
+        <a href="{% url 'emissions:monitor_emission' %}?time_filter={{ time_filter }}{% if time_filter == 'month' %}&year={{ selected_year }}&month={{ selected_month }}{% endif %}&category={{ selected_category }}">
+          {{ selected_category }}
+        </a>
+      </div>
+      {% endif %}
+      {% endif %}
+      {% if selected_emission_source %}
+      <div class="breadcrumb-item">{{ selected_emission_source|lower|capfirst }}</div>
+      {% endif %}
+    </div>
+    
+    <!-- Main categories view -->
+    {% if view_type == 'categories' %}
+    <div id="main-categories-view">
+      <div class="month-section">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Emissions (kg CO₂e)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+            <tr class="category-row" onclick="window.location='{% url 'emissions:monitor_emission' %}?time_filter={{ time_filter }}{% if time_filter == 'month' %}&year={{ selected_year }}&month={{ selected_month }}{% endif %}&category={{ category.category }}&emission_source={{ category.category }}'">
+              <td class="emission-name">{{ category.category|capfirst }}</td>
+              <td class="emission-value">{{ category.total|floatformat:4 }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="2" style="text-align: center;">No emission data available for this time period.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        
+        <div class="emission-total">
+          Total Emissions: {{ total_emissions|floatformat:4 }} kg CO₂e
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <!-- Entries view -->
+    {% if view_type == 'entries' %}
+    <div id="entries-view">
+      <h3>
+        {% if selected_category != selected_emission_source %}
+          {{ selected_emission_source|lower|capfirst }} ({{ selected_category|lower|capfirst }})
+        {% else %}
+          {{ selected_emission_source|lower|capfirst }}
+        {% endif %}
+      </h3>
+      <div class="month-section">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Emission (kg CO₂e)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in entries %}
+            <tr>
+              <td>{{ entry.timestamp|date:"Y-m-d H:i" }}</td>
+              <td class="emission-value">{{ entry.emission|floatformat:4 }}</td>
+              <td class="delete-cell">
+                <form method="POST" action="{% url 'emissions:delete_entry' entry.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="delete-btn">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3" style="text-align: center;">No entries found</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="emission-total">
+          Total: {{ total|floatformat:4 }} kg CO₂e
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <script>
+      // Function to change month
+      function changeMonth(monthValue) {
+        const [year, month] = monthValue.split('-');
+        
+        // Construct URL with all existing parameters but change year and month
+        let url = new URL(window.location.href);
+        url.searchParams.set('year', year);
+        url.searchParams.set('month', month);
+        
+        // Navigate to the new URL
+        window.location.href = url.toString();
+      }
+    </script>
+  </div>
+</body>
+</html>

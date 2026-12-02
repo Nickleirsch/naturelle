@@ -1,0 +1,366 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div class="container">
+<h1>Manage Articles</h1>
+<button class="button" onclick="window.location.href='{% url 'users:index' %}'">
+  Dashboard
+</button>
+
+<!-- Add Article Button -->
+<button class="add-btn" onclick="openModal()">Add Article</button>
+
+<div class="search-section">
+    <form method="get" class="search-form">
+        <div class="search-group">
+            <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Search articles by title" class="search-input">
+            <button type="submit" class="search-button">🔍 Search</button>
+        </div>
+    </form>
+</div>
+
+<!-- Article Cards -->
+<div class="articles-container">
+  {% for article in articles %}
+    <div class="stock-card">
+      <div class="article-card">
+        <p><strong>{{ article.title }}</strong></p>
+        <p>{{ article.description }}</p>
+        <p><strong>Author:</strong> {{ article.author }}</p>
+        <p><strong>Published:</strong> {{ article.date_published }}</p>
+        <p><a href="{{ article.article_url }}" target="_blank">Read Full Article</a></p>
+      </div>
+      <img src="{{ article.image_url }}" alt="Image" style="max-width: 100%; height: auto; margin-top: 10px;">
+
+      <div class="actions">
+        <!-- Edit Button -->
+        <button onclick="openModal(
+            {{ article.id }},
+            '{{ article.title|escapejs }}',
+            '{{ article.description|escapejs }}',
+            '{{ article.author|escapejs }}',
+            '{{ article.date_published|date:'Y-m-d' }}',
+            '{{ article.image_url|escapejs }}',
+            '{{ article.article_url|escapejs }}'
+        )">Edit</button>
+
+        <!-- Delete Form -->
+        <form method="POST" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="article_id" value="{{ article.id }}">
+            <button type="submit">Delete</button>
+        </form>
+
+        <!-- Toggle Public/Private Form -->
+        <form method="POST" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle">
+            <input type="hidden" name="article_id" value="{{ article.id }}">
+            <button type="submit">
+                {{ article.public|yesno:"Make Private,Make Public" }}
+            </button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <p>No articles found.</p>
+  {% endfor %}
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 id="modal-title">Add Article</h2>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add" id="form-action">
+            <input type="hidden" name="article_id" id="article-id">
+
+            <label>Title</label>
+            <input type="text" name="title" id="title" required>
+
+            <label>Description</label>
+            <input type="text" name="description" id="description" required>
+
+            <label>Author</label>
+            <input type="text" name="author" id="author" required>
+
+            <label>Date Published</label>
+            <input type="date" name="date_published" id="date_published" required>
+
+            <label>Image URL</label>
+            <input type="url" name="image_url" id="image_url" required>
+
+            <label>Article URL</label>
+            <input type="url" name="article_url" id="article_url" required>
+
+            <div class="modal-buttons">
+                <button type="submit">Save</button>
+                <button type="button" onclick="closeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+<!-- Modal Script -->
+<script>
+    function openModal(id = '', title = '', description = '', author = '', date_published = '', image_url = '', article_url = '') {
+        document.getElementById('modal').style.display = 'block';
+
+        document.getElementById('modal-title').innerText = id ? 'Edit Article' : 'Add Article';
+        document.getElementById('form-action').value = id ? 'edit' : 'add';
+        document.getElementById('article-id').value = id || '';
+        document.getElementById('title').value = title || '';
+        document.getElementById('description').value = description || '';
+        document.getElementById('author').value = author || '';
+        document.getElementById('date_published').value = date_published || '';
+        document.getElementById('image_url').value = image_url || '';
+        document.getElementById('article_url').value = article_url || '';
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+    }
+</script>
+
+<!-- Modal Styles -->
+<style>
+    .add-btn {
+        background-color: #3498db;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-bottom: 20px;
+    }
+
+
+    .search-section {
+        margin-bottom: 30px;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .search-form {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .search-group {
+        flex: 1;
+        display: flex;
+        gap: 10px;
+    }
+
+    .search-input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 16px;
+    }
+
+    .search-button {
+        padding: 10px 20px;
+        background: #3498db;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 20px auto;
+        padding: 0 0px;
+    }
+
+    .articles-container {
+      display: flex;
+      flex-wrap: wrap;       /* allow wrapping */
+      gap: 45px;             /* space between boxes */
+      justify-content: flex-start;
+    }
+
+    .stock-card {
+      flex: 0 0 48%;         /* roughly half width minus gap */
+      box-sizing: border-box;
+      max-width: 48%;        /* ensure max width */
+      background: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 0 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .article-card {
+        color: #333;
+        margin-bottom: 15px;
+    }
+
+    .article-card p {
+        margin: 8px 0;
+    }
+
+    .article-card a {
+        color: #1a73e8;
+        text-decoration: underline;
+    }
+
+    .stock-card img {
+        width: 100%;
+        max-height: 200px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-top: 10px;
+        margin-bottom: 10px;
+    }
+
+    .actions button {
+        padding: 8px 12px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 14px;
+        border: none;
+        cursor: pointer;
+        background-color: #17a2b8; /* Light blue */
+        color: white;
+        transition: background-color 0.3s ease;
+        margin-right: 6px;
+    }
+
+    .actions button:hover {
+        background-color: #117a8b;
+    }
+
+    .actions button:nth-child(1) {
+        background-color: #17a2b8; /* Edit - light blue */
+    }
+    .actions button:nth-child(1):hover {
+        background-color: #e0a800;
+    }
+
+    .actions form:nth-of-type(1) button {
+        background-color: #dc3545; /* Delete - red */
+    }
+    .actions form:nth-of-type(1) button:hover {
+        background-color: #c82333;
+    }
+
+    .actions form:nth-of-type(2) button {
+        background-color: #28a745; /* Toggle - green */
+    }
+    .actions form:nth-of-type(2) button:hover {
+        background-color: #218838;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(4px);
+        z-index: 999;
+    }
+
+    .modal-content {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 30px;
+        border-radius: 14px;
+        width: 90%;
+        max-width: 500px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-sizing: border-box;
+        color: #333;
+    }
+
+    .modal-content input {
+        width: 100%;
+        margin-bottom: 18px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 15px;
+        box-sizing: border-box;
+    }
+
+    .modal-content label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: #444;
+    }
+
+    .modal-content .close {
+        position: absolute;
+        top: 14px;
+        right: 18px;
+        font-size: 26px;
+        color: #888;
+        cursor: pointer;
+    }
+
+    .modal-content .close:hover {
+        color: #333;
+    }
+
+    .modal-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .modal-buttons button {
+        padding: 8px 12px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 14px;
+        border: none;
+        cursor: pointer;
+        background-color: #007bff;
+        color: white;
+        transition: background-color 0.3s ease;
+    }
+
+    .modal-buttons button:hover {
+        background-color: #0056b3;
+    }
+
+    .modal-buttons button:last-child {
+        background-color: #6c757d;
+    }
+
+    .modal-buttons button:last-child:hover {
+        background-color: #5a6268;
+    }
+
+     .button {
+        background-color: #3498db;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-bottom: 20px;
+        display: inline-block;
+        float: right;
+    }
+
+    .button:hover {
+        background: #34495e;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Dashboard - Naturelle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f5f6fa;
+      color: #333;
+    }
+
+    .navbar {
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar h1 { font-size: 24px; }
+    .nav-links { display: flex; gap: 30px; }
+    .nav-links a {
+      color: white; text-decoration: none; font-weight: 500;
+      padding: 8px 16px; border-radius: 8px;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+    .nav-links a:hover {
+      background: linear-gradient(to right, #ffffff33, #ffffff22);
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .dashboard-container { padding: 40px; }
+    .welcome { font-size: 22px; margin-bottom: 20px; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 30px;
+    }
+
+    @media (min-width: 900px) {
+      .card-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      transition: transform 0.2s ease;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .card h3 { margin-bottom: 10px; color: #6a11cb; }
+    .card p { font-size: 14px; color: #666; }
+
+    .charts-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .chart-container {
+      width: 45%;
+      min-width: 300px;
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      margin: 20px;
+      text-align: center;
+    }
+
+    .chart-container canvas {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 1/1 !important; /* Square for pie and bar */
+      max-height: 300px;
+    }
+
+    @media (max-width: 700px) {
+      .charts-wrapper {
+        flex-direction: column;
+      }
+      .chart-container {
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .nav-links {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Naturelle</h1>
+    <div class="nav-links">
+      <a href="{% url 'users:dashboard' %}">Dashboard</a>
+      <a href="{% url 'articles:browse_articles' %}">Browse Articles</a>
+      <a href="{% url 'emissions:log_emission' %}">Log Footprint</a>
+      <a href="{% url 'emissions:monitor_emission' %}">Monitor Emissions</a>
+      <a href="{% url 'pet:view_pet' %}">Your Pet</a>
+      <a href="{% url 'users:logout' %}">Logout</a>
+      <a href="{% url 'notifications:view_notifications' %}">🔔</a>
+    </div>
+  </div>
+
+  <div class="dashboard-container">
+    <div class="welcome">Welcome back, {{ user.username }}! 🌱</div>
+
+    <div class="card-grid">
+      <div class="card">
+        <h3>Emission Insights</h3>
+        <p>You've logged emissions on <strong>{{ user_analytics.days_logged }}</strong> days in the past 30 days.</p>
+      </div>
+
+      <div class="card">
+        <h3>Your average daily emission:</h3>
+        <p><strong>{{ user_analytics.average_daily_emission }} kg CO₂</strong></p>
+      </div>
+
+      <div class="card">
+        <h3>Compared to the previous month:</h3>
+        <p>
+          <strong>
+            {% if user_analytics.is_increase %}
+              {{ user_analytics.change_percent_abs }}% increase
+            {% else %}
+              {{ user_analytics.change_percent_abs }}% reduction
+            {% endif %}
+          </strong>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Total in last 30 days:</h3>
+        <p><strong>{{ user_analytics.user_emissions }} kg CO₂</strong></p>
+      </div>
+
+      <div class="card">
+        <h3>Average user:</h3>
+        <p><strong>{{ user_analytics.average_emissions }} kg CO₂</strong></p>
+      </div>
+
+      <div class="card">
+        <h3>You're doing better than</h3>
+        <p><strong>{{ user_analytics.percentile }}%</strong> of users 🎉</p>
+      </div>
+    </div>
+
+    <div class="charts-wrapper">
+        <div class="chart-container">
+          <h3>Emission Insights Pie Chart</h3>
+          <canvas id="insightsPieChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+          <h3>Daily Emissions (Last 30 Days)</h3>
+          <canvas id="dailyEmissionsChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+          <h3>Your Total Emissions vs Average</h3>
+          <canvas id="userVsAvgChart"></canvas>
+        </div>
+    </div>
+
+  </div>
+
+  <script>
+      document.addEventListener('DOMContentLoaded', function() {
+      const daysLogged = {{ user_analytics.emission_insights_pie.logged_days|default:0 }};
+      const daysNotLogged = {{ user_analytics.emission_insights_pie.not_logged_days|default:0 }};
+
+      const userTotalEmission = {{ user_analytics.user_vs_average_chart.user_emission|default:0 }};
+      const avgUserEmission = {{ user_analytics.user_vs_average_chart.average_emission|default:0 }};
+
+      const dailyDataObj = {{ user_analytics.daily_emissions_chart|default:"[]"|safe }};
+      const dailyLabels = dailyDataObj.map(item => item.date);
+      const dailyData = dailyDataObj.map(item => item.emission);
+
+      // PIE Chart
+      new Chart(document.getElementById('insightsPieChart').getContext('2d'), {
+          type: 'pie',
+          data: {
+              labels: ['Days Logged', 'Days Not Logged'],
+              datasets: [{
+                  data: [daysLogged, daysNotLogged],
+                  backgroundColor: ['#6a11cb', '#e0e0e0']
+              }]
+          },
+          options: {
+              responsive: true,
+              maintainAspectRatio: true
+          }
+      });
+
+      // LINE Chart
+      new Chart(document.getElementById('dailyEmissionsChart').getContext('2d'), {
+          type: 'line',
+          data: {
+              labels: dailyLabels,
+              datasets: [{
+                  label: 'Daily Emissions (kg CO₂)',
+                  data: dailyData,
+                  borderColor: '#2575fc',
+                  backgroundColor: 'rgba(37, 117, 252, 0.2)',
+                  fill: true,
+                  tension: 0.3
+              }]
+          },
+          options: {
+              responsive: true,
+              maintainAspectRatio: false
+          }
+      });
+
+      // BAR Chart
+      new Chart(document.getElementById('userVsAvgChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['You', 'Average User'],
+            datasets: [{
+                label: 'Total Emissions (kg CO₂)',
+                data: [userTotalEmission, avgUserEmission],
+                backgroundColor: ['#6a11cb', '#ff9f40'],
+                // limit bar thickness here safely:
+                maxBarThickness: 50 // use maxBarThickness, not barThickness
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+  });
+  </script>
+
+</body>
+</html>

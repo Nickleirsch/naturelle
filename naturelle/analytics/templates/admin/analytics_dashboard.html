@@ -1,0 +1,359 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block content %}
+<div class="analytics-container">
+    <div class="header">
+        <h1>Analytics Dashboard</h1>
+        <div class="actions">
+            <button class="button" onclick="window.location.href='{% url 'users:index' %}'">
+                Dashboard
+            </button>
+            <div class="time-filter">
+                <label for="time-range">Time Range:</label>
+                <select id="time-range" onchange="changeTimeRange(this.value)">
+                    <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>
+                    <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option>
+                    <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option>
+                    <option value="365" {% if days == 365 %}selected{% endif %}>Last 365 days</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-cards">
+        <div class="summary-card">
+            <div class="card-icon">👥</div>
+            <div class="card-content">
+                <h3>Total Users</h3>
+                <div class="card-value">{{ total_users }}</div>
+                <div class="card-description">Non-admin users in the system</div>
+            </div>
+        </div>
+        <div class="summary-card">
+            <div class="card-icon">🌿</div>
+            <div class="card-content">
+                <h3>Total Emissions</h3>
+                <div class="card-value">{{ total_emissions }} kg CO₂e</div>
+                <div class="card-description">Total carbon emissions tracked</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="chart-container">
+            <h2>Daily Active Users</h2>
+            <div class="chart-actions">
+                <button class="export-btn" onclick="exportChart('dailyActiveUsersChart')">Export PNG</button>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="dailyActiveUsersChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>User Growth</h2>
+            <div class="chart-actions">
+                <button class="export-btn" onclick="exportChart('totalUsersChart')">Export PNG</button>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="totalUsersChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>Carbon Emissions</h2>
+            <div class="chart-actions">
+                <button class="export-btn" onclick="exportChart('carbonEmissionsChart')">Export PNG</button>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="carbonEmissionsChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chartConfig = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            tooltip: {
+                mode: 'index',
+                intersect: false,
+            }
+        }
+    };
+    
+    let dailyActiveUsersChart;
+    let totalUsersChart;
+    let carbonEmissionsChart;
+    
+    async function loadChartData() {
+        const dau = await fetch(`{% url 'analytics:daily_active_users_data' %}?days={{ days }}`);
+        const dauData = await dau.json();
+        
+        dailyActiveUsersChart = new Chart(
+            document.getElementById('dailyActiveUsersChart'),
+            {
+                type: 'line',
+                data: dauData,
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Users'
+                            }
+                        }
+                    }
+                }
+            }
+        );
+        
+        const tu = await fetch(`{% url 'analytics:total_users_data' %}?days={{ days }}`);
+        const tuData = await tu.json();
+        
+        totalUsersChart = new Chart(
+            document.getElementById('totalUsersChart'),
+            {
+                type: 'bar',
+                data: tuData,
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'New Users'
+                            }
+                        },
+                        y1: {
+                            position: 'right',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Total Users'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            }
+        );
+        
+        const ce = await fetch(`{% url 'analytics:carbon_emissions_data' %}?days={{ days }}`);
+        const ceData = await ce.json();
+        
+        carbonEmissionsChart = new Chart(
+            document.getElementById('carbonEmissionsChart'),
+            {
+                type: 'bar',
+                data: ceData,
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Daily Emissions (kg CO₂e)'
+                            }
+                        },
+                        y1: {
+                            position: 'right',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Total Emissions (kg CO₂e)'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            }
+        );
+    }
+    
+    function exportChart(chartId) {
+        const chart = document.getElementById(chartId);
+        const chartName = {
+            'dailyActiveUsersChart': 'Daily_Active_Users',
+            'totalUsersChart': 'User_Growth',
+            'carbonEmissionsChart': 'Carbon_Emissions'
+        }[chartId] || 'Chart';
+        
+        const date = new Date().toISOString().split('T')[0];
+        const fileName = `${chartName}_${date}.png`;
+        
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = chart.toDataURL('image/png');
+        link.click();
+    }
+    
+    function changeTimeRange(days) {
+        window.location.href = `{% url 'analytics:analytics_dashboard' %}?days=${days}`;
+    }
+    
+    document.addEventListener('DOMContentLoaded', loadChartData);
+</script>
+
+<style>
+    .analytics-container {
+        max-width: 1400px;
+        margin: 20px auto;
+        padding: 20px;
+    }
+    
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+    
+    .header h1 {
+        margin: 0;
+        color: white; 
+    }
+    
+    .actions {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+    }
+    
+    .button {
+        background-color: #3498db;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    
+    .button:hover {
+        background: #34495e;
+    }
+    
+    .time-filter {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .time-filter select {
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 14px;
+        height: 36px; 
+    }
+    
+    .summary-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .summary-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+    }
+    
+    .card-icon {
+        font-size: 32px;
+        margin-right: 15px;
+    }
+    
+    .card-content h3 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+        color: #666;
+    }
+    
+    .card-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+    }
+    
+    .card-description {
+        font-size: 14px;
+        color: #888;
+    }
+    
+    .chart-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    }
+    
+    .chart-container h2 {
+        margin: 0 0 15px 0;
+        font-size: 18px;
+        color: #333;
+    }
+    
+    .chart-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 15px;
+    }
+    
+    .export-btn {
+        background-color: #27ae60;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    
+    .export-btn:hover {
+        background-color: #219653;
+    }
+    
+    .chart-wrapper {
+        height: 300px;
+    }
+    
+    @media (min-width: 992px) {
+        .chart-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .chart-grid > div:last-child {
+            grid-column: span 2;
+        }
+    }
+</style>
+{% endblock %}
